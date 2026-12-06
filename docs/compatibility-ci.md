@@ -17,17 +17,19 @@ runs and a weekly schedule.
   dependencies. The sdist-derived wheel is tested with test assets from the
   same source revision. Tests, examples, recorded output and development
   documents are excluded from both distributions.
-- **Installed consumers:** installs selected ATST and Forge revisions alongside
-  the candidate wheel and verifies the consumer suite and this package's
-  integration contracts. Consumer packages remain outside runtime dependencies.
+- **Installed consumers:** builds ATST at the selected revision and installs
+  `abacus-forge==0.2.0` from PyPI alongside the candidate wheel. The workflow
+  verifies the ATST suite and this package's integration contracts. Consumer
+  packages remain outside runtime dependencies.
 - **Engine compatibility:** resolves one set of ABACUS, harness and asset
   revisions, cold-builds develop and LTS, installs the candidate package and
   runs required cases through public interfaces.
 - **Aggregate gate:** fails if a required package, consumer, reference or engine
   job fails or is skipped.
 
-Pull request runs use pinned consumer revisions; scheduled runs follow their
-main branches. Manual runs accept candidate refs for coordinated changes.
+Pull request runs pin the ATST revision, and scheduled runs follow ATST main.
+Manual runs accept an ATST candidate ref for coordinated changes. All runs use
+the same published Forge release.
 Every compatibility result should identify the plugin, engine, harness and
 asset revisions. Reports and raw engine outputs are retained by CI, including
 failed engine jobs.
