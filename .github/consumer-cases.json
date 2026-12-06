@@ -7,6 +7,6 @@
   "tests.consumers.test_installed::test_atst_selected_calculators_keep_mixed_output_readers_isolated[order1]",
   "tests.consumers.test_installed::test_atst_selected_latest_reader_preserves_eig_occ_on_repeated_reads",
   "tests.consumers.test_installed::test_atst_input_paths_and_cp_guard_use_external_writers",
-  "tests.consumers.test_installed::test_forge_collects_installed_parser_facts_read_only[legacy-v3.10.1--1940.468007385-forces0]",
-  "tests.consumers.test_installed::test_forge_collects_installed_parser_facts_read_only[latest-v3.11.0--1940.5272981334-forces1]"
+  "tests.consumers.test_installed::test_forge_collects_installed_parser_facts_read_only[legacy]",
+  "tests.consumers.test_installed::test_forge_collects_installed_parser_facts_read_only[latest]"
 ]
