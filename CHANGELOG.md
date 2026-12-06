@@ -18,8 +18,9 @@
   documents out of published distributions. Test both the installed wheel and
   a wheel rebuilt from the sdist with assets from the same source revision.
 
-- Collect the final parsed result for SCF, native relaxation and native MD.
-  Restore the caller's atom order without reopening STRU.
+- Preserve the STRU-matched result for file-backed SCF calculations and the
+  final parsed result for native relaxation and MD. Restore the caller's atom
+  order in both paths.
 - Support develop's fixed-name and per-step eigenvalue files. Match spectra
   by ionic step and preserve energies and forces when a spectrum is absent.
 - Read the original STRU species and KPT for `restart()` before applying

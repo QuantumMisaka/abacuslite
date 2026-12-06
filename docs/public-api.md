@@ -70,10 +70,19 @@ vector moments. `Abacus.export_properties()` therefore exports only values
 accepted by the installed ASE schema; backend metadata and vector moments
 remain available in `calc.results`.
 
-SCF, native relaxation and native MD collection select the final parsed
-result. The calculator reports an error if the reader returns no results.
-File-backed collection uses ABACUS output files and restores the caller's
-atom ordering with the mapping created when writing the inputs.
+SCF collection matches the written STRU, including periodic equivalence, rather
+than selecting an unrelated last trial frame. It uses an absolute `1e-4`
+Angstrom tolerance for cell components and periodic position residuals, with
+no relative tolerance. With a lattice constant near 1 Angstrom, printing
+vectors in `[10, 100)` to six significant digits can lose up to `5e-5`
+Angstrom per component. A saved LTS run exceeds the old `1e-5` bound but
+matches at `1e-4`. This is a structure-identity tolerance, not a convergence
+threshold or a universal bound: larger cells, separately rounded lattice
+constants and skewed-cell coordinate transformations can accumulate more
+error. Malformed or unmatched structure handoffs raise
+`RuntimeError`. Native relaxation/MD collection selects the final frame.
+The calculator uses the running log and STRU for SCF collection.
+File-backed results restore the caller's atom ordering after species grouping.
 
 Missing force/stress data is not replaced with fabricated zero arrays. ASE
 property access can raise `PropertyNotImplementedError` when unavailable.

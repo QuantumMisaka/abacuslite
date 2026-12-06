@@ -139,7 +139,7 @@ def test_scf_restores_interleaved_atom_order(tmp_path, single_point_scf_output):
     assert "energy_without_entropy" not in atoms.calc.results
 
 
-def test_scf_collects_final_parsed_result(tmp_path):
+def test_scf_returns_the_result_for_the_written_structure(tmp_path):
     source = FIXTURES / "multiframe_scf_trial_last"
     log = source / "running_scf.log"
     count = len(legacyio.read_abacus_out(log))
@@ -152,10 +152,12 @@ def test_scf_collects_final_parsed_result(tmp_path):
         inp={"basis_type": "pw", "gamma_only": True},
     )
     np.testing.assert_allclose(atoms.get_forces(),
-                               [[-0.45, -0.014, 0], [0.45, 0.014, 0], [0, 0, 0]])
+                               [[-0.5, -0.01, 0], [0.5, 0.01, 0], [0, 0, 0]])
+    assert atoms.get_potential_energy() == pytest.approx(-2898.0, rel=0, abs=1e-8)
+    assert atoms.calc.results["fermi_level"] == pytest.approx(-2.04)
 
 
-def test_scf_collects_results_without_rereading_stru(tmp_path, single_point_scf_output):
+def test_scf_reports_missing_input_structure(tmp_path, single_point_scf_output):
     class OutputOnlyProfile(ReplayProfile):
         def run(self, directory, inputfile, outputfile, errorfile=None, append=False):
             super().run(directory, inputfile, outputfile, errorfile, append)
@@ -169,7 +171,9 @@ def test_scf_collects_results_without_rereading_stru(tmp_path, single_point_scf_
         directory=tmp_path, pseudopotentials={"H": "H.upf", "Au": "Au.upf"},
         inp={"basis_type": "pw", "gamma_only": True},
     )
-    assert atoms.get_potential_energy() == pytest.approx(-2898.0)
+    with pytest.raises(RuntimeError) as error:
+        atoms.get_potential_energy()
+    assert str(tmp_path / "STRU") in str(error.value)
 
 
 def test_calculator_preserves_existing_abacus_json(tmp_path):
