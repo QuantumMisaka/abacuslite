@@ -37,9 +37,11 @@ class ReplayProfile(AbacusProfile):
         assert read_input(Path(directory) / "INPUT")
         destination = Path(directory) / "OUT.ABACUS"
         destination.mkdir(exist_ok=True)
+        recorded_names = {"running_scf.log", "running_md.log", "eig_occ.txt", "MD_dump"}
         for path in self.output.iterdir():
-            if (path.name in {"running_scf.log", "running_md.log", "eig_occ.txt", "MD_dump"}
-                    or re.fullmatch(r"eig_occg\d+\.txt", path.name)):
+            if not path.is_file():
+                continue
+            if path.name in recorded_names or re.fullmatch(r"eig_occg\d+\.txt", path.name):
                 shutil.copy2(path, destination / path.name)
 
 
@@ -70,6 +72,8 @@ def test_independent_calculators_select_formats_through_public_calls(tmp_path, o
     ("numbered", [True, True]),
     ("missing_final", [True, False]),
     ("missing_all", [False, False]),
+    ("unnannounced_numbered", [True, True]),
+    ("unannounced_missing", [False, False]),
 ])
 def test_develop_md_spectra_follow_ionic_steps(tmp_path, layout, available):
     source = FIXTURES / "multiframe_md_latest"
@@ -90,7 +94,7 @@ def test_develop_md_spectra_follow_ionic_steps(tmp_path, layout, available):
     if layout in {"overwrite", "append"}:
         (output / "eig_occ.txt").write_text(last if layout == "overwrite" else first + last)
         text += "\n Write Eigenvalues and occupations to file: OUT.ABACUS/eig_occ.txt\n"
-    else:
+    elif layout in {"numbered", "missing_final", "missing_all"}:
         # The stale fixed file must not be used, even if announced files are gone.
         (output / "eig_occ.txt").write_text("stale spectrum\n")
         for step, frame, is_available in zip((1, 2), (first, last), available):
@@ -98,7 +102,15 @@ def test_develop_md_spectra_follow_ionic_steps(tmp_path, layout, available):
             text += f"\n Write Eigenvalues and occupations to file: OUT.ABACUS/{name}\n"
             if is_available:
                 (output / name).write_text(frame)
+            elif layout == "missing_final":
+                (output / name).mkdir()
+        text += "\n Write Eigenvalues and occupations to file: OUT.ABACUS/eig_occg-note.txt\n"
+    elif layout == "unnannounced_numbered":
+        (output / "eig_occg1.txt").write_text(first)
+        (output / "eig_occg2.txt").write_text(last)
     log.write_text(text)
+    (output / "eig_occg-note.txt").write_text("unrelated file")
+    (output / "eig_occg99.txt").mkdir()
 
     with log.open() as stream:
         frames = latestio.read_abacus_out(stream)

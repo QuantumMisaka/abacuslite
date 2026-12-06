@@ -23,12 +23,14 @@
   order in both paths.
 - Support develop's fixed-name and per-step eigenvalue files. Match spectra
   by ionic step and preserve energies and forces when a spectrum is absent.
+  Discover spectra only from files with supported output names.
 - Read the original STRU species and KPT for `restart()` before applying
   output filename overrides. Omitted spin angles default to zero, and a
   missing per-atom magnitude uses the species initial moment.
 - Preserve fractional weights on explicit KPT read/write round trips. Accept
   optional trailing KPT labels and signed integers in explicit STRU mobility
-  flags. Validate STRU and KPT data before replacing the corresponding file.
+  flags. Validate STRU data before writing. Apply explicit KPT read validation
+  before replacing the file.
 - Writing new input leaves existing `abacus.json` files available for
   downstream workflows that use them as completion markers.
 - Accept signed Cartesian noncollinear moments in STRU input and keep vector

@@ -397,8 +397,8 @@ def _write_kpoint(data: Dict[str, Any], f: TextIO):
     weights = data.get('weights')
     if weights is None:
         weights = data.get('nkinterpl', [1] * len(kpoints))
-    if len(kpoints) != data['nk'] or len(weights) != len(kpoints):
-        raise ValueError('Explicit KPT requires one weight per declared k point')
+    if len(weights) != len(kpoints):
+        raise ValueError('Explicit KPT requires one weight per k point')
     f.write('K_POINTS\n')
     f.write(f"{data['nk']}\n")
     f.write(f"{data['coordinate'].capitalize()}\n")
@@ -443,6 +443,8 @@ def _write_kpt(data, fn, *, backup):
     with StringIO() as f:
         mywriter[data['mode']](data, f)
         content = f.getvalue()
+    if data['mode'] == 'point':
+        _read_kpoint(_kpt_lines(content))
 
     path = Path(fn)
     if backup:
@@ -694,17 +696,16 @@ def _read_kpoint(raw: List[str]) -> Dict[str, Any]:
     read the k-point file whose mode is specifying kpoints one-by-one, return
     the parsed result.
     '''
-    assert len(raw) >= 4, \
-             f'Invalid KPT file, expected at least 4 lines, got {len(raw)}'
-    assert re.match(r'^\d+$', raw[1]), \
-             f'Invalid KPT file, expected the second line to be an integer, ' \
-             f'got {raw[1]}'
-    assert int(raw[1]) == len(raw) - 3, \
-             f'Invalid KPT file, expected the second line to be the number of ' \
-             f'k-points, got {raw[1]}, but found {len(raw)} k-points'
-    assert raw[2].lower() in ['direct', 'cartesian'], \
-             f'Invalid KPT file, expected "Direct" or "Cartesian" in the third line, ' \
-             f'got {raw[2]}'
+    if len(raw) < 4:
+        raise ValueError('Explicit KPT requires at least one k point')
+    if not re.fullmatch(r'\d+', raw[1]):
+        raise ValueError(f'Invalid explicit KPT point count: {raw[1]!r}')
+    count = int(raw[1])
+    if count != len(raw) - 3:
+        raise ValueError(f'Explicit KPT declares {count} points, found {len(raw) - 3}')
+    coordinate = raw[2].lower()
+    if coordinate not in {'direct', 'cartesian'}:
+        raise ValueError(f'Invalid explicit KPT coordinate system: {raw[2]!r}')
     points = []
     weights = []
     for il, line in enumerate(raw[3:], start=1):
@@ -722,11 +723,15 @@ def _read_kpoint(raw: List[str]) -> Dict[str, Any]:
         weights.append(weight)
     return {
         'mode': 'point',
-        'coordinate': 'Cartesian' if raw[2].lower() == 'cartesian' else 'Direct',
-        'nk': int(raw[1]),
+        'coordinate': coordinate.capitalize(),
+        'nk': count,
         'kpoints': points,
         'weights': weights,
     }
+
+def _kpt_lines(text: str) -> List[str]:
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
 
 def read_kpt(fn: str) -> Dict[str, Any]:
     '''
@@ -743,8 +748,7 @@ def read_kpt(fn: str) -> Dict[str, Any]:
         A dictionary containing the k-point information.
     '''
     with open(fn) as f:
-        raw = [l.strip() for l in f.readlines()]
-    raw = [l for l in raw if l]
+        raw = _kpt_lines(f.read())
     parser_switch = {'line': _read_kline,
                      'gamma': _read_ksampl_mp, 'mp': _read_ksampl_mp,
                      'direct': _read_kpoint, 'cartesian': _read_kpoint}

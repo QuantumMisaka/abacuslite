@@ -139,8 +139,16 @@ def test_restart_reads_existing_species_and_kpt_before_filename_overrides(tmp_pa
     assert (old_stru.read_bytes(), old_kpt.read_bytes()) == originals
 
 
-@pytest.mark.parametrize("name", ["STRU", "KPT"])
-def test_invalid_input_does_not_replace_its_existing_file(tmp_path, name):
+@pytest.mark.parametrize("name,invalid_kpts", [
+    pytest.param("STRU", None, id="mixed-masses"),
+    pytest.param("KPT", {"weights": []}, id="missing-weight"),
+    pytest.param("KPT", {"weights": [float("nan")]}, id="nonfinite-weight"),
+    pytest.param("KPT", {"kpoints": [(float("inf"), 0, 0)]}, id="nonfinite-coordinate"),
+    pytest.param("KPT", {"coordinate": "Line"}, id="invalid-coordinate-system"),
+    pytest.param("KPT", {"nk": 0, "kpoints": [], "weights": []}, id="empty-points"),
+    pytest.param("KPT", {"nk": 2}, id="mismatched-point-count"),
+])
+def test_invalid_input_does_not_replace_its_existing_file(tmp_path, name, invalid_kpts):
     class Profile(core.AbacusProfile):
         def version(self):
             return "v3.10.1"
@@ -153,14 +161,17 @@ def test_invalid_input_does_not_replace_its_existing_file(tmp_path, name):
     calc.write_input(atoms, properties=["energy"])
     active = tmp_path / name
     before = active.read_bytes()
+    previous_backup = tmp_path / f"{name}.bak.0"
+    previous_backup.write_bytes(b"previous backup\n")
     if name == "STRU":
         atoms.set_masses([28., 29.])
     else:
-        calc.parameters["kpts"] = {**kpts, "weights": []}
+        calc.parameters["kpts"] = {**kpts, **invalid_kpts}
     with pytest.raises(ValueError):
         calc.write_input(atoms, properties=["energy"])
     assert active.read_bytes() == before
-    assert not list(tmp_path.glob(f"{name}.bak.*"))
+    assert list(tmp_path.glob(f"{name}.bak.*")) == [previous_backup]
+    assert previous_backup.read_bytes() == b"previous backup\n"
 
 
 def test_restart_with_explicit_kpts_does_not_require_kpt_file(monkeypatch, tmp_path):
